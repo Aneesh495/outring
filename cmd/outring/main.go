@@ -164,8 +164,14 @@ func mapAudit(args []string) error {
 	w := game.NewWorld(*seed)
 	b := game.Biomes()
 	count := [4]int{}
-	for _, i := range w.Items() {
-		count[game.BiomeAt(i.At)]++
+	rarities := [4]map[game.Rarity]int{}
+	for i := range rarities {
+		rarities[i] = map[game.Rarity]int{game.Field: 0, game.Refined: 0, game.Radiant: 0}
 	}
-	return json.NewEncoder(os.Stdout).Encode(map[string]any{"seed": *seed, "biomes": b, "cacheCounts": count, "chunks": game.Chunks * game.Chunks})
+	for _, i := range w.Items() {
+		index := game.BiomeAt(i.At)
+		count[index]++
+		rarities[index][i.Rarity]++
+	}
+	return json.NewEncoder(os.Stdout).Encode(map[string]any{"seed": *seed, "biomes": b, "cacheCounts": count, "rarityByBiome": rarities, "chunks": game.Chunks * game.Chunks})
 }

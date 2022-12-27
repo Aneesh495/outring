@@ -34,7 +34,9 @@ type MatchMetrics struct {
 	BroadcastBytes   int     `json:"broadcastBytes"`
 	OverBudgetTicks  int     `json:"overBudgetTicks"`
 	FinalCirclePeak  int     `json:"finalCirclePeak"`
+	FinalCircleTick  int     `json:"finalCirclePeakTick"`
 	SnapshotDelayP95 float64 `json:"stalePositionP95WorldUnits"`
+	SnapshotDelayP99 float64 `json:"stalePositionP99WorldUnits"`
 }
 
 type BotTrial struct {
@@ -109,7 +111,9 @@ func Demo(cfg game.Config, seed uint64, source string, benchmark bool) (Envelope
 			}
 			delayed[m.Tick%4][p.ID] = p.At
 		}
-		stats.FinalCirclePeak = max(stats.FinalCirclePeak, inCircle)
+		if inCircle > stats.FinalCirclePeak {
+			stats.FinalCirclePeak, stats.FinalCircleTick = inCircle, m.Tick
+		}
 		if benchmark && m.Tick%10 == 0 {
 			index := m.Index()
 			full := []game.Contact{}
@@ -149,6 +153,9 @@ func Demo(cfg game.Config, seed uint64, source string, benchmark bool) (Envelope
 	stats.PartitionP95US = percentile95(partitionTimes)
 	stats.BroadcastP95US = percentile95(broadcastTimes)
 	stats.SnapshotDelayP95 = percentile95(shifts)
+	if len(shifts) > 0 {
+		stats.SnapshotDelayP99 = shifts[(len(shifts)*99-1)/100]
+	}
 	for _, e := range m.Events {
 		switch e.Kind {
 		case "land":
