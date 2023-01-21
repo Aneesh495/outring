@@ -1,0 +1,103 @@
+name: Build and publish preview
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing preview tag on the selected workflow commit
+        required: true
+        type: string
+
+concurrency:
+  group: outring-preview-release
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  preview:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    env:
+      TAG: ${{ inputs.tag }}
+      GOMAXPROCS: 4
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff
+        with:
+          go-version-file: go.mod
+          cache: false
+      - name: Verify source and run tests
+        run: |
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+-preview\.[0-9]+$ ]]
+          git fetch origin "refs/tags/$TAG:refs/tags/$TAG"
+          test "$(git rev-parse "$TAG^{commit}")" = "$GITHUB_SHA"
+          go vet ./...
+          go test -race -count=1 ./...
+          git diff --exit-code
+      - name: Package and test the exact executables
+        run: |
+          stage="$RUNNER_TEMP/outring-stage"
+          dist="$RUNNER_TEMP/outring-dist"
+          mkdir -p "$stage" "$dist"
+          stamp="$(git show -s --format=%ct HEAD)"
+          for target in linux/amd64 darwin/arm64; do
+            goos="${target%/*}"
+            goarch="${target#*/}"
+            name="outring-$goos-$goarch"
+            root="$stage/$name"
+            mkdir -p "$root"
+            CGO_ENABLED=0 GOOS="$goos" GOARCH="$goarch" go build -trimpath -buildvcs=false \
+              -ldflags "-X main.source=$GITHUB_SHA -X main.version=$TAG" -o "$root/outring" ./cmd/outring
+            cp README.md NOTICE.md "$root/"
+            cp "$(go env GOROOT)/LICENSE" "$root/GO-LICENSE"
+            printf 'source=%s\nversion=%s\nplatform=%s\ntoolchain=%s\n' "$GITHUB_SHA" "$TAG" "$target" "$(go version)" > "$root/BUILD.txt"
+            tar --sort=name --mtime="@$stamp" --owner=0 --group=0 --numeric-owner -C "$stage" -cf - "$name" | gzip -n > "$dist/$name.tar.gz"
+          done
+          smoke="$(mktemp -d)"
+          tar -xzf "$dist/outring-linux-amd64.tar.gz" -C "$smoke"
+          bin="$smoke/outring-linux-amd64/outring"
+          cd "$smoke"
+          "$bin" version | grep -F "$GITHUB_SHA"
+          "$bin" demo -group 3 -size 12 -out "$smoke/fixture.replay.json"
+          "$bin" verify -source "$GITHUB_SHA" "$smoke/fixture.replay.json"
+          printf '{}\n' > invalid.replay.json
+          if "$bin" verify invalid.replay.json; then exit 1; fi
+          "$bin" serve -bind 127.0.0.1:18419 -data "$smoke/matches" > "$smoke/server.log" 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+          curl --fail --retry 4 --retry-connrefused -sS http://127.0.0.1:18419/ > "$smoke/client.html"
+          grep -F 'Play with bots' "$smoke/client.html"
+          curl --fail -sS http://127.0.0.1:18419/api/health | grep -F "$GITHUB_SHA"
+          "$bin" acceptance -out "$smoke/evidence" > "$smoke/campaign.log"
+          cat "$smoke/campaign.log"
+          npm install --prefix "$smoke/browser" --no-audit --no-fund --ignore-scripts playwright-core@1.58.2
+          CHROME_BIN="$(command -v google-chrome || command -v chromium)" \
+            PLAYWRIGHT_ENTRY="$smoke/browser/node_modules/playwright-core/index.mjs" \
+            OUTRING_URL=http://127.0.0.1:18419 OUTRING_BROWSER_OUTPUT="$smoke/evidence" \
+            node "$GITHUB_WORKSPACE/tools/browser-smoke.mjs"
+          for replay in "$smoke"/evidence/*.replay.json; do
+            "$bin" verify -source "$GITHUB_SHA" "$replay"
+          done
+          tar --sort=name --mtime="@$stamp" --owner=0 --group=0 --numeric-owner -C "$smoke" -cf - evidence | gzip -n > "$dist/evidence.tar.gz"
+          cd "$dist"
+          sha256sum evidence.tar.gz outring-*.tar.gz > SHA256SUMS
+          sha256sum -c SHA256SUMS
+      - name: Publish verified prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          dist="$RUNNER_TEMP/outring-dist"
+          if draft="$(gh release view "$TAG" --json isDraft --jq .isDraft 2>/dev/null)"; then
+            test "$draft" = true
+          else
+            gh release create "$TAG" --verify-tag --draft --prerelease \
+              --title "Outring $TAG" --notes-file docs/release-preview.md
+          fi
+          gh release upload "$TAG" "$dist/SHA256SUMS" "$dist/evidence.tar.gz" "$dist"/outring-*.tar.gz --clobber
+          gh release edit "$TAG" --draft=false --prerelease --latest=false
+          mkdir "$RUNNER_TEMP/hosted"
+          gh release download "$TAG" --dir "$RUNNER_TEMP/hosted"
+          cd "$RUNNER_TEMP/hosted"
+          cmp SHA256SUMS "$dist/SHA256SUMS"
+          sha256sum -c SHA256SUMS

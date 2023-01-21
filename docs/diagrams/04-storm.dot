@@ -1,0 +1,15 @@
+digraph out {
+  graph [rankdir=LR, bgcolor="transparent", pad=0.17, label="Storm commitment and disclosure", labelloc=t, fontname="Helvetica-Bold", fontsize=16, nodesep=0.42];
+  node [shape=box, style="filled,rounded", fillcolor="#e7efe8", color="#527265", fontname="Helvetica", margin=0.16];
+  edge [color="#56766a", fontname="Helvetica", fontsize=10, arrowsize=0.7];
+  n0 [label="Rules and hidden seed"];
+  n1 [label="Signed commitment"];
+  n2 [label="Phase announcement"];
+  n3 [label="Terminal replay"];
+  n4 [label="Signature check"];
+  n0 -> n1 [label="before drop"];
+  n0 -> n2 [label="tick schedule"];
+  n2 -> n3 [label="recorded view"];
+  n1 -> n4 [label="signer"];
+  n3 -> n4 [label="seed reveal"];
+}
