@@ -97,7 +97,7 @@ func (s Storm) At(t int) StormView {
 		}
 		if t < p.Finish {
 			f := bound(float64(t-p.Shrink)/float64(p.Finish-p.Shrink), 0, 1)
-			return StormView{Circle{prev.Center.Add(p.Center.Sub(prev.Center).Mul(f)), prev.Radius + (p.Radius-prev.Radius)*f}, i, &p}
+			return StormView{Circle{prev.Center.Add(p.Center.Sub(prev.Center).Mul(f)), prev.Radius + float64((p.Radius-prev.Radius)*f)}, i, &p}
 		}
 		prev = p.Circle
 	}

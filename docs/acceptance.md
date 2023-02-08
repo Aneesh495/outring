@@ -11,6 +11,8 @@ The GitHub Release includes the campaign JSON and complete replays. Use the rele
 | G05 | Round-trip regional loot and exposure counters and eight paired fixed-seed direct/adaptive comparisons. | Large, blinded balance campaign and human fairness validation. |
 | G06 | Linux amd64 and macOS arm64 executable archives embed the 3D browser client, private-room server and verification commands. | Native browser build, physical controller matrix and 60+ FPS hardware verification. |
 
+Preview 2 adds a portable coordinate regression for a Linux replay witness that differed by one rounding step on macOS arm64 in preview 1. It keeps exact verification for events, final state and spectator observations.
+
 Stable remains gated on the open coverage above, room and map authoring polish, production animation assets, and the flagship delivery thresholds in the build brief. The low graphics profile targets 30 frames per second; Auto follows display cadence near 60 where the device permits it, and High uses a higher render scale and uncapped pacing. Headless software-rendering results establish functional render coverage. They do not establish a hardware target.
 
 Minimum real-client transcript uses an independent host browser context and guest browser context. Host creates a duo room, guest joins using the invite, host fills two remaining slots with bots, both deploy, a movement command advances host position, guest goes offline and returns with the same seat, and the host downloads and verifies the match receipt.

@@ -22,9 +22,12 @@ type Vec struct {
 	Z float64 `json:"z"`
 }
 
-func (a Vec) Add(b Vec) Vec     { return Vec{a.X + b.X, a.Z + b.Z} }
-func (a Vec) Sub(b Vec) Vec     { return Vec{a.X - b.X, a.Z - b.Z} }
-func (a Vec) Mul(f float64) Vec { return Vec{a.X * f, a.Z * f} }
+func (a Vec) Add(b Vec) Vec { return Vec{a.X + b.X, a.Z + b.Z} }
+func (a Vec) Sub(b Vec) Vec { return Vec{a.X - b.X, a.Z - b.Z} }
+
+// Force a rounded product before callers add coordinates. Go otherwise
+// permits an inlined multiply and addition to fuse on some targets.
+func (a Vec) Mul(f float64) Vec { return Vec{float64(a.X * f), float64(a.Z * f)} }
 func (a Vec) Len() float64      { return math.Hypot(a.X, a.Z) }
 func (a Vec) Unit() Vec {
 	if n := a.Len(); n > 0 {

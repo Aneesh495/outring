@@ -115,3 +115,14 @@ func TestChunkCrossingAndFiniteInput(t *testing.T) {
 		}
 	}
 }
+
+func TestPortableReplayCoordinates(t *testing.T) {
+	m := blankSquad(t)
+	// Linux amd64 replay witnesses exposed fused rounding on macOS arm64.
+	if height := m.World.Height(Vec{291.174, 266.673}); height != 11.28847049999999 {
+		t.Fatalf("portable height = %.17g", height)
+	}
+	if at := m.carrierAt(50).Add(m.carrierOffset(1)); at.X != 278.2111111111111 || at.Z != 252.6 {
+		t.Fatalf("portable carrier = %.17g %.17g", at.X, at.Z)
+	}
+}
