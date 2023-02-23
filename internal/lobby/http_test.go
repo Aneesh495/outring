@@ -109,3 +109,46 @@ func TestLANAuthorizationAndRestart(t *testing.T) {
 		t.Fatal("an in-progress match survived restart unexpectedly")
 	}
 }
+
+func TestSettledRoomsDoNotUseLiveSlots(t *testing.T) {
+	s, err := New(context.Background(), t.TempDir(), "fixture")
+	if err != nil {
+		t.Fatal(err)
+	}
+	cfg := game.Config{Version: 1, Group: 1, Size: 2, Preset: game.Rapid, MapSeed: 172403, BotStyle: "direct"}
+	create := func() Entry {
+		t.Helper()
+		e, err := s.create(cfg, "Scout")
+		if err != nil {
+			t.Fatal(err)
+		}
+		return e
+	}
+	settle := func(e Entry) {
+		r := s.get(e.Code)
+		r.match = &game.Match{Result: &game.Result{Team: 1}}
+		r.saved = e.Code + ".replay.json"
+	}
+	var first Entry
+	for i := 0; i < roomLimit; i++ {
+		e := create()
+		if i == 0 {
+			first = e
+		}
+	}
+	if _, err = s.create(cfg, "Scout"); err == nil {
+		t.Fatal("live room limit exceeded")
+	}
+	settle(first)
+	next := create()
+	if r := s.get(first.Code); r == nil || r.saved == "" {
+		t.Fatal("archived room was removed to admit a new match")
+	}
+	for i := 0; i < 10; i++ {
+		settle(next)
+		next = create()
+	}
+	if len(s.rooms) > recapLimit+roomLimit {
+		t.Fatal("finished rooms accumulated without a bound")
+	}
+}
