@@ -44,6 +44,9 @@ button:focus-visible { outline:2px solid var(--lime); outline-offset:3px; }
 button.primary { background:var(--lime); color:#142217; border-color:var(--lime); }
 button.primary:hover { background:#e5f7a9; }
 #new .buttons { margin-top:15px; }
+.settings { margin-top:10px; }
+.settings summary { cursor:pointer; color:var(--dim); font:600 11px var(--mono); padding:5px 0; }
+.settings[open] summary { margin-bottom:8px; }
 #new .primary { flex:1; display:flex; justify-content:space-between; align-items:center; }
 .join { padding:14px 20px; }
 .join .panel-title { margin-bottom:10px; }

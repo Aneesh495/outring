@@ -10,6 +10,7 @@ let renderer,room=null,info=null,view=null,latestChunk="",chunkBusy=false,sessio
 let yaw=0,pitch=-.13,lookReady=false,seq=0,inputBusy=false,viewBusy=false,aim=false;
 let selection=0,pending={},profile=0,muted=false,audio=null,lastSound="",follow=0;
 let cam=null,profiles=["Auto","Low 30","High"],lastFrame=0,lastPaint=0,lastInfo=0;
+let snapshotTime=0,lastEstimate=null;
 let statusTimer, visiblePack="", gamepadState=[];
 const show=(node,visible)=>node.hidden=!visible;
 let phase="front";
@@ -57,6 +58,7 @@ function stage(next) {
 function saveRoom(entry) {
 	sessionEpoch++;
 	room=entry;view=null;cam=null;info=null;seq=0;lookReady=false;
+	snapshotTime=0;lastEstimate=null;
 	latestChunk="";follow=0;selection=0;pending={};
 	sessionStorage.setItem("outring-room",JSON.stringify(room));
 	$("invite").textContent=room.code.toUpperCase();
@@ -67,6 +69,7 @@ function exitRoom() {
 	if(document.pointerLockElement) document.exitPointerLock();
 	sessionEpoch++;
 	room=null;view=null;cam=null;latestChunk="";pending={};aim=false;
+	snapshotTime=0;lastEstimate=null;
 	sessionStorage.removeItem("outring-room");
 	fetch("/api/preview").then(r=>r.json()).then(c=>{if(!room) renderer?.chunks(c);}).catch(()=>{});
 	stage("front");
@@ -84,7 +87,7 @@ form.addEventListener("submit",e=>submit(e,async()=>{
 	if(!renderer) throw new Error("A WebGL 2 renderer is required to deploy.");
 	const d=new FormData(form);
 	const cfg={version:1,group:Number(d.get("group")),size:Number(d.get("size")),preset:d.get("preset"),
-		mapSeed:172403,botStyle:"mixed"};
+		mapSeed:Number(d.get("mapSeed")),botStyle:d.get("botStyle")};
 	const entry=await request("/api/rooms","POST",{name:d.get("name"),config:cfg},null);
 	saveRoom(entry);
 	if(e.submitter?.value==="play") await api("start","POST",{});
@@ -161,6 +164,14 @@ async function pullView() {
 	try {
 		const snap=await api("view?follow="+follow);
 		if(epoch!==sessionEpoch||snap.tick<(view?.tick ?? 0)) return;
+		if(!view||snap.tick>view.tick) {
+			snapshotTime=performance.now();
+			if(lastEstimate&&lastEstimate.tick===view?.tick&&snap.focus?.id===lastEstimate.id&&snap.self.status===lastEstimate.status) {
+				const {x,z}=snap.focus.at;
+				screen.dispatchEvent(new CustomEvent("outring:correction",{detail:{tick:snap.tick,
+					tickGap:snap.tick-view.tick,moving:lastEstimate.moving,distance:Math.hypot(lastEstimate.x-x,lastEstimate.z-z)}}));
+			}
+		}
 		view=snap;
 		seq=Math.max(seq,snap.self.seq);
 		if(snap.focus&&!lookReady) { yaw=snap.focus.yaw;lookReady=true; }
@@ -298,13 +309,17 @@ function buttons(p) {
 	if(changed(0)) pending.jump=true;
 	if(changed(1)) use();
 	if(changed(3)) choose((selection+1)%4);
+	if(changed(4)) release();
 	if(changed(5)) pending.ping=true;
+	if(changed(15)) nextFollow();
 	gamepadState=current;
 	return current;
 }
 async function sendInput() {
-	if(!view||view.self.status==="out"||inputBusy||phase!=="playing") return;
-	const pad=controller(),padButtons=buttons(pad),move=movement(pad);
+	if(!view||phase!=="playing") return;
+	const pad=controller(),padButtons=buttons(pad);
+	if(view.self.status==="out"||inputBusy) return;
+	const move=movement(pad);
 	const actions=pending;pending={};
 	const {closeLoot,partner}=nearby();
 	if(keys.has("KeyE")||padButtons[2]) {
@@ -382,9 +397,12 @@ function draw(timestamp) {
 		const pace=focus.status==="down"?3.8:10.8;
 		const move=movement(p),live=view.self.status==="active"||view.self.status==="down";
 		const back=gliding?4.7:carrier?2:0;
-		const limit=live&&view.self.id===focus.id ? Math.min(.10,Math.max(0,(timestamp-lastPaint)/1000)):0;
+		const predicting=phase==="playing"&&live&&view.self.id===focus.id;
+		const limit=predicting ? clamp((timestamp-snapshotTime)/1000,0,.10):0;
 		const tx=focus.at.x-Math.sin(yaw)*back+move.x*pace*limit;
 		const tz=focus.at.z+Math.cos(yaw)*back+move.z*pace*limit;
+		lastEstimate=predicting ? {tick:view.tick,id:focus.id,status:focus.status,x:tx,z:tz,
+			moving:Math.hypot(move.x,move.z)>.05}:null;
 		const h=gliding||carrier ? focus.y+(carrier?4:4.4) : focus.y+(focus.status==="down"?.72:1.59);
 		if(!cam||Math.hypot(cam.x-tx,cam.z-tz)>13) cam={x:tx,y:h,z:tz};
 		const lerp=1-Math.exp(-dt*19);
