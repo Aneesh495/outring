@@ -64,10 +64,25 @@ func (c Config) Validate() error {
 	if c.Preset != Standard && c.Preset != Rapid {
 		return errors.New("unknown rules preset")
 	}
-	if c.BotStyle != "adaptive" && c.BotStyle != "direct" && c.BotStyle != "mixed" {
+	switch c.BotStyle {
+	case "adaptive", "direct", "mixed", "mixed-swapped":
+	default:
 		return errors.New("unknown bot style")
 	}
 	return nil
+}
+
+func (c Config) AdaptiveBot(team int) bool {
+	switch c.BotStyle {
+	case "adaptive":
+		return true
+	case "mixed":
+		return team%2 == 0
+	case "mixed-swapped":
+		return team%2 == 1
+	default:
+		return false
+	}
 }
 
 type Status string
