@@ -7,9 +7,11 @@ digraph out {
   n2 [label="Tagged out"];
   n3 [label="Restart"];
   n4 [label="Completed replay"];
+  n5 [label="Durable terminal stage"];
   n0 -> n1 [label="heartbeat gap"];
   n1 -> n0 [label="same token"];
   n1 -> n2 [label="grace elapsed"];
-  n3 -> n4 [label="durable archive"];
+  n5 -> n4 [label="atomic link"];
+  n3 -> n5 [label="verify and recover"];
   n0 -> n3 [label="new room needed"];
 }

@@ -14,6 +14,10 @@ concurrency:
 permissions:
   contents: write
 
+defaults:
+  run:
+    shell: bash
+
 jobs:
   preview:
     runs-on: ubuntu-24.04
@@ -22,8 +26,8 @@ jobs:
       TAG: ${{ inputs.tag }}
       GOMAXPROCS: 4
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
-      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16
         with:
           go-version-file: go.mod
           cache: false
@@ -49,7 +53,7 @@ jobs:
             mkdir -p "$root"
             CGO_ENABLED=0 GOOS="$goos" GOARCH="$goarch" go build -trimpath -buildvcs=false \
               -ldflags "-X main.source=$GITHUB_SHA -X main.version=$TAG" -o "$root/outring" ./cmd/outring
-            cp README.md NOTICE.md "$root/"
+            cp -R README.md NOTICE.md Makefile go.mod cmd internal tools docs "$root/"
             cp "$(go env GOROOT)/LICENSE" "$root/GO-LICENSE"
             printf 'source=%s\nversion=%s\nplatform=%s\ntoolchain=%s\n' "$GITHUB_SHA" "$TAG" "$target" "$(go version)" > "$root/BUILD.txt"
             tar --sort=name --mtime="@$stamp" --owner=0 --group=0 --numeric-owner -C "$stage" -cf - "$name" | gzip -n > "$dist/$name.tar.gz"
@@ -57,6 +61,8 @@ jobs:
           smoke="$(mktemp -d)"
           tar -xzf "$dist/outring-linux-amd64.tar.gz" -C "$smoke"
           bin="$smoke/outring-linux-amd64/outring"
+          test -f "$smoke/outring-linux-amd64/docs/diagrams/01-authority.svg"
+          test -f "$smoke/outring-linux-amd64/internal/lobby/archive.go"
           cd "$smoke"
           "$bin" version | grep -F "$GITHUB_SHA"
           "$bin" demo -group 3 -size 12 -out "$smoke/fixture.replay.json"
@@ -76,9 +82,12 @@ jobs:
             PLAYWRIGHT_ENTRY="$smoke/browser/node_modules/playwright-core/index.mjs" \
             OUTRING_URL=http://127.0.0.1:18419 OUTRING_BROWSER_OUTPUT="$smoke/evidence" \
             node "$GITHUB_WORKSPACE/tools/browser-smoke.mjs"
-          for replay in "$smoke"/evidence/*.replay.json; do
-            "$bin" verify -source "$GITHUB_SHA" "$replay"
+          for profile in loopback impaired; do
+            OUTRING_URL=http://127.0.0.1:18419 OUTRING_LOAD_OUTPUT="$smoke/evidence" \
+              OUTRING_SOURCE="$GITHUB_SHA" OUTRING_LOAD_PROFILE="$profile" \
+              node "$GITHUB_WORKSPACE/tools/network-smoke.mjs"
           done
+          find "$smoke/evidence" -name '*.replay.json' -print0 | xargs -0 -n 1 "$bin" verify -source "$GITHUB_SHA"
           tar --sort=name --mtime="@$stamp" --owner=0 --group=0 --numeric-owner -C "$smoke" -cf - evidence | gzip -n > "$dist/evidence.tar.gz"
           cd "$dist"
           sha256sum evidence.tar.gz outring-*.tar.gz > SHA256SUMS
