@@ -1,7 +1,6 @@
 import { pathToFileURL } from "node:url";
 import { resolve, join } from "node:path";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
-import { setTimeout as sleep } from "node:timers/promises";
 const dependency=process.env.PLAYWRIGHT_ENTRY;
 if(!dependency) throw new Error("Set PLAYWRIGHT_ENTRY to playwright-core/index.mjs.");
 const {chromium}=await import(pathToFileURL(resolve(dependency)));
@@ -27,6 +26,16 @@ try {
 		await p.addInitScript(fixture=>{
 			const gl=WebGL2RenderingContext.prototype,clear=gl.clear;
 			gl.clear=function(...args){window.outringDraws=(window.outringDraws||0)+1;return clear.apply(this,args);};
+			const originalFetch=window.fetch.bind(window);
+			window.outringDelayedViews=0;
+			window.fetch=async (resource,options)=>{
+				const res=await originalFetch(resource,options);
+				if(window.outringDelayViews&&typeof resource==="string"&&/\/view\?follow=0$/.test(resource)) {
+					const delay=++window.outringDelayedViews%4===0?130:25;
+					await new Promise(resolve=>setTimeout(resolve,delay));
+				}
+				return res;
+			};
 			window.outringCorrections=[];
 			document.addEventListener("DOMContentLoaded",()=>document.getElementById("world").addEventListener("outring:correction",(e)=>{
 				if(window.outringCorrections.length<1500) window.outringCorrections.push(e.detail);
@@ -88,17 +97,14 @@ try {
 	assert.ok(Math.hypot(after.self.at.x-before.self.at.x,after.self.at.z-before.self.at.z)>4);
 	report.transcript.push("Both real clients deployed. Host movement advanced the server's acknowledged input sequence and position.");
 	await host.getByText("ON ISLAND",{exact:true}).waitFor({timeout:17000});
-	const viewPath=/\/api\/rooms\/[a-f0-9]+\/view\?follow=0$/;
-	let delayedViews=0;
-	await host.route(viewPath,async route=>{
-		const delay=++delayedViews%4===0?130:25;
-		await sleep(delay);
-		await route.continue();
-	});
+	await host.evaluate(()=>{window.outringDelayViews=true;});
 	for(const key of ["KeyW","KeyD","KeyA"]) {
 		await host.keyboard.down(key);await host.waitForTimeout(800);await host.keyboard.up(key);
 	}
-	await host.unroute(viewPath);
+	const delayedViews=await host.evaluate(()=>{
+		window.outringDelayViews=false;
+		return window.outringDelayedViews;
+	});
 	await screenshot(host,"browser-match.png");
 	const save=await guest.evaluate(()=>sessionStorage.getItem("outring-room"));
 	await guest.context().setOffline(true);
