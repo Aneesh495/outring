@@ -66,6 +66,10 @@ func FixtureKey(label string) ed25519.PrivateKey {
 }
 
 func Demo(cfg game.Config, seed uint64, source string, benchmark bool) (Envelope, MatchMetrics, error) {
+	// Roster divides by cfg.Group, so reject an invalid configuration before building it.
+	if err := cfg.Validate(); err != nil {
+		return Envelope{}, MatchMetrics{}, err
+	}
 	m, err := game.NewMatch(cfg, game.Roster(cfg, nil), seed, nil)
 	if err != nil {
 		return Envelope{}, MatchMetrics{}, err
