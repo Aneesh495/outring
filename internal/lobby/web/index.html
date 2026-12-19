@@ -29,6 +29,13 @@
 				<label>Slots <select name="size" id="size"></select></label>
 				<label>Storm pace <select name="preset"><option value="standard">Standard</option><option value="rapid">Rapid</option></select></label>
 			</div>
+			<details class="settings">
+				<summary>Match options</summary>
+				<div class="split">
+					<label>Map seed <input type="number" name="mapSeed" min="0" max="4294967295" value="172403" required></label>
+					<label>Bot tactics <select name="botStyle"><option value="mixed">Mixed</option><option value="adaptive">Adaptive</option><option value="direct">Direct</option></select></label>
+				</div>
+			</details>
 			<div class="buttons"><button class="primary" type="submit" value="play">Play with bots <span>↗</span></button>
 			<button type="submit" value="host">Host LAN</button></div>
 		</form>
