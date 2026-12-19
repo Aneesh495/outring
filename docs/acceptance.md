@@ -19,7 +19,7 @@ Minimum real-client transcript uses an independent host browser context and gues
 
 [The browser harness](../tools/browser-smoke.mjs) is run by GitHub Actions against the unpacked executable. To repeat it, install `playwright-core@1.58.2` into a temporary prefix and point `PLAYWRIGHT_ENTRY` to its `index.mjs`. Set `CHROME_BIN` to your Chrome executable, start Outring, and run `node tools/browser-smoke.mjs`. Provide `OUTRING_URL` when using a nonstandard port. Add `OUTRING_SCREENSHOTS=1` to capture the lobby, island and recap.
 
-The browser harness records the difference between the previous horizontal camera target and the next authoritative position in world units. It reports moving samples separately. During a short movement interval the harness delays view requests in a repeating 25, 25, 25, and 130 ms pattern. The report retains raw samples and the number of delayed views. Add `OUTRING_CHROMIUM_RENDERER=metal` on a Mac to request the Metal backend.
+The browser harness records the difference between the previous horizontal camera target and the next authoritative position in world units. It reports moving samples separately. During a short movement interval the harness delays delivery of received view responses in a repeating 25, 25, 25, and 130 ms pattern. The report retains raw samples and the number of delayed views. Add `OUTRING_CHROMIUM_RENDERER=metal` on a Mac to request the Metal backend.
 
 ## Repeat the HTTP load
 
