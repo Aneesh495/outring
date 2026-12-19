@@ -137,6 +137,9 @@ func Read(path string) (Envelope, error) {
 	if err != nil {
 		return Envelope{}, err
 	}
+	if !info.Mode().IsRegular() {
+		return Envelope{}, errors.New("replay must be a regular file")
+	}
 	if info.Size() > MaxReplay {
 		return Envelope{}, errors.New("replay exceeds file limit")
 	}
@@ -166,7 +169,20 @@ func Write(path string, value any) error {
 	}
 	defer os.Remove(f.Name())
 	defer f.Close()
-	if err = json.NewEncoder(f).Encode(value); err != nil {
+	// Match the read limit so an accepted archive can always be decoded later.
+	if _, replay := value.(Envelope); replay {
+		var data []byte
+		data, err = json.Marshal(value)
+		if err == nil && len(data) >= MaxReplay {
+			err = errors.New("replay exceeds file limit")
+		}
+		if err == nil {
+			_, err = f.Write(append(data, '\n'))
+		}
+	} else {
+		err = json.NewEncoder(f).Encode(value)
+	}
+	if err != nil {
 		return err
 	}
 	if err = f.Sync(); err != nil {
@@ -178,6 +194,10 @@ func Write(path string, value any) error {
 	if err = os.Rename(f.Name(), path); err != nil {
 		return err
 	}
+	return SyncDirectory(dir)
+}
+
+func SyncDirectory(dir string) error {
 	d, err := os.Open(dir)
 	if err != nil {
 		return err

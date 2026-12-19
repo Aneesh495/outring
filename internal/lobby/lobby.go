@@ -7,7 +7,6 @@ import (
 	"encoding/binary"
 	"encoding/hex"
 	"errors"
-	"fmt"
 	"io/fs"
 	"log"
 	"os"
@@ -24,17 +23,19 @@ import (
 
 const (
 	roomLimit     = 4
+	recapLimit    = 4
 	archiveBudget = 256 << 20
 	archiveLimit  = 120
 )
 
 type Server struct {
-	mu      sync.Mutex
-	rooms   map[string]*room
-	ctx     context.Context
-	dir     string
-	source  string
-	signing ed25519.PrivateKey
+	mu        sync.Mutex
+	archiveMu sync.Mutex
+	rooms     map[string]*room
+	ctx       context.Context
+	dir       string
+	source    string
+	signing   ed25519.PrivateKey
 }
 
 type session struct {
@@ -106,7 +107,11 @@ func New(ctx context.Context, dir, source string) (*Server, error) {
 	if len(key) != ed25519.PrivateKeySize || !ed25519.PrivateKey(key).Equal(ed25519.NewKeyFromSeed(key[:ed25519.SeedSize])) {
 		return nil, errors.New("invalid server signing key")
 	}
-	return &Server{rooms: make(map[string]*room), ctx: ctx, dir: dir, source: source, signing: key}, nil
+	s := &Server{rooms: make(map[string]*room), ctx: ctx, dir: dir, source: source, signing: key}
+	if err := s.recoverArchives(); err != nil {
+		return nil, err
+	}
+	return s, nil
 }
 
 func name(raw string) (string, error) {
@@ -144,16 +149,31 @@ func (s *Server) create(cfg game.Config, raw string) (Entry, error) {
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	var live, recaps int
+	var oldestRecap string
+	var oldestTouch time.Time
 	for code, r := range s.rooms {
 		r.mu.Lock()
-		stale := r.closed || (time.Since(r.touched) > 15*time.Minute && (r.match == nil || r.match.Result != nil))
+		settled := r.match != nil && r.match.Result != nil && (r.saved != "" || r.saveErr != "")
+		stale := r.closed || (time.Since(r.touched) > 15*time.Minute && (r.match == nil || settled))
+		if !stale && settled {
+			recaps++
+			if oldestRecap == "" || r.touched.Before(oldestTouch) || (r.touched.Equal(oldestTouch) && code < oldestRecap) {
+				oldestRecap, oldestTouch = code, r.touched
+			}
+		} else if !stale {
+			live++
+		}
 		r.mu.Unlock()
 		if stale {
 			delete(s.rooms, code)
 		}
 	}
-	if len(s.rooms) >= roomLimit {
+	if live >= roomLimit {
 		return Entry{}, errors.New("room capacity reached")
+	}
+	if recaps > recapLimit {
+		delete(s.rooms, oldestRecap)
 	}
 	code, token := randomHex(7), randomHex(24)
 	now := time.Now()
@@ -252,7 +272,10 @@ func (s *Server) start(r *room) error {
 	if r.match != nil {
 		return errors.New("match already started")
 	}
-	if err := s.quota(); err != nil {
+	s.archiveMu.Lock()
+	err := s.quota()
+	s.archiveMu.Unlock()
+	if err != nil {
 		return err
 	}
 	roster := game.Roster(r.config, nil)
@@ -321,10 +344,12 @@ func (s *Server) run(r *room) {
 			env := evidence.Capture(m, r.seal, s.source, r.witnesses)
 			r.mu.Unlock()
 			path := filepath.Join(s.dir, r.code+".replay.json")
-			err := s.save(path, env)
+			err := s.save(r.code, env)
 			r.mu.Lock()
 			if err == nil {
 				r.saved = path
+				m.Frames = nil
+				r.witnesses = nil
 			} else {
 				log.Printf("save match %s: %v", r.code, err)
 				r.saveErr = "write failed"
@@ -333,13 +358,4 @@ func (s *Server) run(r *room) {
 			return
 		}
 	}
-}
-
-func (s *Server) save(path string, env evidence.Envelope) error {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	if err := s.quota(); err != nil {
-		return fmt.Errorf("archive: %w", err)
-	}
-	return evidence.Write(path, env)
 }
