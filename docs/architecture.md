@@ -38,7 +38,7 @@ Small JSON requests and bounded projections keep the packaged LAN path dependenc
 
 ### 08 · Recovery
 
-A five-second heartbeat gap marks a human disconnected. A 16-second simulation grace period precedes elimination. Rejoining requires the same room token. Process restart invalidates in-progress rooms. Completed captures use temp-file sync and rename and remain operator-verifiable after restart. [Recovery diagram](diagrams/08-recovery.svg)
+A five-second heartbeat gap marks a human disconnected. A 16-second simulation grace period precedes elimination. Rejoining requires the same room token. Process restart invalidates in-progress rooms. The server writes terminal captures to a durable stage before linking them to the final archive name. Startup verifies and promotes complete stages while preserving conflicts and invalid evidence. [Recovery diagram](diagrams/08-recovery.svg)
 
 ### 09 · Bots
 
