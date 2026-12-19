@@ -130,11 +130,19 @@ func (w *World) generate(x, z int) {
 		}
 		n := Mix(key + uint64(i))
 		kinds := [7]Kind{Mend, Burst, Guard, Arc, Mend, Skip, Burst}
+		// Exposed dune caches and contested landmarks have better odds.
+		quality := int(n % 100)
+		if c.Biome == 3 {
+			quality += 6
+		}
+		if p.Sub(biomes[c.Biome].Location).Len() < 22 {
+			quality += 9
+		}
 		var rarity Rarity = Field
 		switch {
-		case n%100 >= 94:
+		case quality >= 94:
 			rarity = Radiant
-		case n%100 >= 68:
+		case quality >= 68:
 			rarity = Refined
 		}
 		w.items = append(w.items, Item{ID: ID(1 + len(w.items)), At: p, Kind: kinds[n%7], Rarity: rarity, Cached: true})
