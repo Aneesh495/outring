@@ -54,7 +54,7 @@ func (n *Navigator) command(m *Match, p *Player, idx *AreaIndex) Command {
 		return c
 	}
 
-	adaptive := m.Config.BotStyle == "adaptive" || (m.Config.BotStyle == "mixed" && p.Team%2 == 0)
+	adaptive := m.Config.AdaptiveBot(p.Team)
 	t := m.observe(p, idx, adaptive)
 	dest := storm.Center
 	if storm.Next != nil && adaptive {

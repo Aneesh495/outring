@@ -54,6 +54,7 @@ type Campaign struct {
 	Matches    []MatchMetrics    `json:"matches"`
 	Load       MatchMetrics      `json:"load"`
 	Trials     []BotTrial        `json:"botTrials"`
+	Balance    BalanceTotals     `json:"counterbalancedBotResults"`
 	Contention Contention        `json:"contention"`
 	Finale     Finale            `json:"finale"`
 	Negative   map[string]string `json:"semanticNegativeControls"`
@@ -243,6 +244,11 @@ func RunCampaign(dir, source string) (Campaign, error) {
 			out.Trials = append(out.Trials, trial)
 		}
 	}
+	balance, err := runBalance(dir, source)
+	if err != nil {
+		return out, err
+	}
+	out.Balance = balance
 	cfg := game.Config{Version: game.Protocol, Group: 4, Size: 64, Preset: game.Rapid, MapSeed: 172403, BotStyle: "mixed"}
 	e, metrics, err := Demo(cfg, 919, source, true)
 	if err != nil {
