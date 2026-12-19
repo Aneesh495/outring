@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#101916">
+<title>Outring</title>
+<link rel="stylesheet" href="/style.css">
+<script type="module" src="/app.js"></script>
+</head>
+<body>
+<canvas id="world" aria-label="Outring 3D island"></canvas>
+<header class="mast"><a href="/" class="brand" aria-label="Outring home"><i></i> OUTRING</a>
+<span id="connection"><b></b> LOCAL AUTHORITY</span></header>
+<main id="front" class="front">
+	<div class="hero"><p class="overline">THE VEIL ARCHIPELAGO</p><h1>OUTRING<span>.</span></h1>
+	<p>Glide into the island. Scavenge gear and stay ahead of the storm. Hold the last circle with your crew.</p></div>
+	<div class="launch">
+		<form id="new" class="panel">
+			<div class="panel-title"><h2>Deploy</h2><span>LOCAL / PRIVATE LAN</span></div>
+			<label>Callsign <input name="name" value="Scout" maxlength="20" autocomplete="nickname" required></label>
+			<fieldset><legend>Team size</legend><div class="modes">
+				<label><input type="radio" name="group" value="1" checked><span>Solo</span></label>
+				<label><input type="radio" name="group" value="2"><span>Duo</span></label>
+				<label><input type="radio" name="group" value="3"><span>Trio</span></label>
+				<label><input type="radio" name="group" value="4"><span>Squad</span></label>
+			</div></fieldset>
+			<div class="split">
+				<label>Slots <select name="size" id="size"></select></label>
+				<label>Storm pace <select name="preset"><option value="standard">Standard</option><option value="rapid">Rapid</option></select></label>
+			</div>
+			<div class="buttons"><button class="primary" type="submit" value="play">Play with bots <span>↗</span></button>
+			<button type="submit" value="host">Host LAN</button></div>
+		</form>
+		<form id="join" class="join panel">
+			<div class="panel-title"><h2>Join a crew</h2></div>
+			<div class="split">
+				<label>Callsign <input name="name" value="Scout" maxlength="20" required></label>
+				<label>Invite code <input name="code" pattern="[0-9a-fA-F]{14}" maxlength="14" placeholder="14 characters" required></label>
+			</div>
+			<button>Join private match</button>
+		</form>
+	</div>
+</main>
+<section id="waiting" class="center-panel panel" hidden>
+	<p class="overline">PRIVATE LOBBY</p><h2>Rally your crew</h2>
+	<p>Open this server’s address on the same network and enter the invite code.</p>
+	<button id="invite" aria-label="Copy invite code"></button>
+	<ul id="crew"></ul>
+	<button class="primary" id="start" hidden>Deploy with bot fill</button>
+	<button id="lobby-exit">Leave lobby</button>
+</section>
+<aside id="hud" hidden aria-label="Match status">
+	<div class="stats"><strong id="phase"></strong><span id="survival"></span><span id="clock"></span></div>
+	<div class="radar"><canvas id="map" width="176" height="176" aria-label="Minimap"></canvas><span id="biome"></span></div>
+	<div id="dot" aria-hidden="true"></div>
+	<div class="condition"><strong id="callsign"></strong><div class="meter"><div id="energy"></div></div><div class="meter shield"><div id="shield"></div></div><p id="notice"></p></div>
+	<div id="pack" class="pack"></div>
+	<div class="match-controls"><button id="profile">Quality: Auto</button><button id="mute">Sound: On</button><button id="help-toggle" aria-expanded="false">Controls</button></div>
+	<div id="help" class="help panel" hidden><p><kbd>WASD</kbd> move · <kbd>Mouse</kbd> look · <kbd>Click</kbd> pulse</p><p><kbd>Space</kbd> drop · <kbd>E</kbd> loot / hold revive · <kbd>Q</kbd> use · <kbd>1–4</kbd> select · <kbd>X</kbd> release · <kbd>G</kbd> ping</p><p>Controller · sticks move/look, RT pulse, A drop, X loot/revive, B use, Y select, RB ping.</p><p>Press Esc to release the cursor.</p></div>
+</aside>
+<section id="recap" class="center-panel panel" hidden>
+	<p class="overline">MATCH RECEIPT</p><h2 id="result"></h2>
+	<div id="recap-details"></div>
+	<div class="buttons"><button id="download" disabled>Download replay</button><button id="again" class="primary">Return to lobby</button></div>
+	<p id="recap-note"></p>
+</section>
+<output id="status" aria-live="polite" hidden></output>
+<noscript>Outring needs JavaScript and WebGL 2.</noscript>
+</body>
+</html>
