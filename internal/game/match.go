@@ -88,7 +88,7 @@ func (m *Match) log(kind string, actor, target, item ID, n int, at Vec) {
 }
 func (m *Match) carrierAt(tick int) Vec {
 	f := bound(float64(tick)/float64(FlightEnd(m.Config)), 0, 1)
-	return Vec{48 + 416*f, 74 + 324*f}
+	return Vec{48 + float64(416*f), 74 + float64(324*f)}
 }
 func (m *Match) carrierOffset(id ID) Vec {
 	return Vec{float64((id%5)-2) * 0.9, float64((id%7)-3) * 0.7}

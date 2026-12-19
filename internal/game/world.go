@@ -163,9 +163,9 @@ func (w *World) Height(p Vec) float64 {
 	a, b := c.Heights[j*corners+i], c.Heights[j*corners+i+1]
 	d, e := c.Heights[(j+1)*corners+i], c.Heights[(j+1)*corners+i+1]
 	if u+v <= 1 {
-		return a + (b-a)*u + (d-a)*v
+		return a + float64((b-a)*u) + float64((d-a)*v)
 	}
-	return e + (d-e)*(1-u) + (b-e)*(1-v)
+	return e + float64((d-e)*(1-u)) + float64((b-e)*(1-v))
 }
 
 func (w *World) blocking(p Vec, y, pad float64) bool {
