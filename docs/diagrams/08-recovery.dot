@@ -1,0 +1,15 @@
+digraph out {
+  graph [rankdir=LR, bgcolor="transparent", pad=0.17, label="Session and storage recovery", labelloc=t, fontname="Helvetica-Bold", fontsize=16, nodesep=0.42];
+  node [shape=box, style="filled,rounded", fillcolor="#e7efe8", color="#527265", fontname="Helvetica", margin=0.16];
+  edge [color="#56766a", fontname="Helvetica", fontsize=10, arrowsize=0.7];
+  n0 [label="Connected seat"];
+  n1 [label="Disconnected seat"];
+  n2 [label="Tagged out"];
+  n3 [label="Restart"];
+  n4 [label="Completed replay"];
+  n0 -> n1 [label="heartbeat gap"];
+  n1 -> n0 [label="same token"];
+  n1 -> n2 [label="grace elapsed"];
+  n3 -> n4 [label="durable archive"];
+  n0 -> n3 [label="new room needed"];
+}

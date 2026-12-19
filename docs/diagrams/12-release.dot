@@ -1,0 +1,16 @@
+digraph out {
+  graph [rankdir=LR, bgcolor="transparent", pad=0.17, label="Preview delivery", labelloc=t, fontname="Helvetica-Bold", fontsize=16, nodesep=0.42];
+  node [shape=box, style="filled,rounded", fillcolor="#e7efe8", color="#527265", fontname="Helvetica", margin=0.16];
+  edge [color="#56766a", fontname="Helvetica", fontsize=10, arrowsize=0.7];
+  n0 [label="Git tag and exact commit"];
+  n1 [label="Hosted test"];
+  n2 [label="Binary archives"];
+  n3 [label="Unpacked smoke and campaign"];
+  n4 [label="Draft with checksums"];
+  n5 [label="Published byte verification"];
+  n0 -> n1 [label="pinned toolchain"];
+  n1 -> n2 [label="Linux and macOS"];
+  n2 -> n3 [label="fresh directory"];
+  n3 -> n4 [label="attach evidence"];
+  n4 -> n5 [label="download and hash"];
+}

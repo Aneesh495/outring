@@ -1,0 +1,16 @@
+digraph out {
+  graph [rankdir=LR, bgcolor="transparent", pad=0.17, label="Fixed tick ordering", labelloc=t, fontname="Helvetica-Bold", fontsize=16, nodesep=0.42];
+  node [shape=box, style="filled,rounded", fillcolor="#e7efe8", color="#527265", fontname="Helvetica", margin=0.16];
+  edge [color="#56766a", fontname="Helvetica", fontsize=10, arrowsize=0.7];
+  n0 [label="Presence"];
+  n1 [label="Fresh sequences"];
+  n2 [label="Movement"];
+  n3 [label="Loot and revives"];
+  n4 [label="Damage"];
+  n5 [label="Team settlement"];
+  n0 -> n1 [label="online seats"];
+  n1 -> n2 [label="one command"];
+  n2 -> n3 [label="positions"];
+  n3 -> n4 [label="effect collection"];
+  n4 -> n5 [label="all teams"];
+}

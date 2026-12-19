@@ -1,0 +1,17 @@
+digraph out {
+  graph [rankdir=LR, bgcolor="transparent", pad=0.17, label="Spectator entitlement", labelloc=t, fontname="Helvetica-Bold", fontsize=16, nodesep=0.42];
+  node [shape=box, style="filled,rounded", fillcolor="#e7efe8", color="#527265", fontname="Helvetica", margin=0.16];
+  edge [color="#56766a", fontname="Helvetica", fontsize=10, arrowsize=0.7];
+  n0 [label="Authenticated seat"];
+  n1 [label="Alive or downed"];
+  n2 [label="Eliminated"];
+  n3 [label="Allowed teammate"];
+  n4 [label="Cell projection"];
+  n5 [label="Counters only"];
+  n0 -> n1 [label="self"];
+  n0 -> n2 [label="out"];
+  n1 -> n4 [label="local view"];
+  n2 -> n3 [label="team survives"];
+  n3 -> n4 [label="team viewpoint"];
+  n2 -> n5 [label="team gone"];
+}
